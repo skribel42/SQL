@@ -1,0 +1,357 @@
+# CS50 Week 7: SQL - Comprehensive Notes
+
+## Introduction to Databases
+
+Databases store data in a structured, organized way that allows for efficient querying and manipulation. Unlike CSV files, databases can handle relationships between data and provide powerful tools for searching and updating information.
+
+## Relational Databases
+
+A **relational database** organizes data into tables (relations) with rows and columns. Each table represents an entity, and relationships can exist between tables.
+
+### Key Concepts
+
+- **Table**: A collection of related data organized in rows and columns
+- **Row/Record**: A single entry in a table
+- **Column/Field**: An attribute or property of the data
+- **Primary Key**: A unique identifier for each row in a table
+- **Foreign Key**: A column that references the primary key of another table
+
+## SQL (Structured Query Language)
+
+SQL is the standard language for interacting with relational databases. It allows you to create, read, update, and delete data.
+
+## SQLite
+
+SQLite is a lightweight, file-based database system. CS50 uses SQLite because it's simple to set up and doesn't require a separate server.
+
+### Using SQLite in Terminal
+```bash
+sqlite3 database.db
+```
+
+## Core SQL Commands
+
+### CREATE TABLE
+
+Creates a new table in the database.
+
+```sql
+CREATE TABLE students (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    dorm TEXT
+);
+```
+
+**Data Types in SQLite:**
+- `INTEGER` - whole numbers
+- `TEXT` - strings
+- `REAL` - floating-point numbers
+- `BLOB` - binary data
+- `NUMERIC` - flexible numeric type
+
+**Constraints:**
+- `PRIMARY KEY` - unique identifier
+- `NOT NULL` - field cannot be empty
+- `UNIQUE` - all values must be different
+- `DEFAULT` - sets a default value
+- `CHECK` - validates data meets condition
+
+### INSERT
+
+Adds new rows to a table.
+
+```sql
+INSERT INTO students (name, dorm) 
+VALUES ('Harry', 'Gryffindor');
+
+INSERT INTO students (name, dorm) 
+VALUES ('Hermione', 'Gryffindor'), 
+       ('Ron', 'Gryffindor');
+```
+
+### SELECT
+
+Retrieves data from a table.
+
+```sql
+-- Select all columns
+SELECT * FROM students;
+
+-- Select specific columns
+SELECT name, dorm FROM students;
+
+-- Select with conditions
+SELECT * FROM students WHERE dorm = 'Gryffindor';
+
+-- Select with multiple conditions
+SELECT * FROM students WHERE dorm = 'Gryffindor' AND name = 'Harry';
+```
+
+**Operators:**
+- `=` equals
+- `!=` or `<>` not equals
+- `>`, `<`, `>=`, `<=` comparison
+- `LIKE` pattern matching (use `%` as wildcard)
+- `IN` matches any value in a list
+- `BETWEEN` range of values
+
+```sql
+-- Pattern matching
+SELECT * FROM students WHERE name LIKE 'H%';
+
+-- IN operator
+SELECT * FROM students WHERE dorm IN ('Gryffindor', 'Ravenclaw');
+```
+
+### UPDATE
+
+Modifies existing data.
+
+```sql
+UPDATE students 
+SET dorm = 'Slytherin' 
+WHERE name = 'Draco';
+```
+
+### DELETE
+
+Removes rows from a table.
+
+```sql
+DELETE FROM students 
+WHERE name = 'Draco';
+```
+
+## SQL Functions
+
+SQL provides built-in functions for data manipulation:
+
+- `COUNT()` - counts rows
+- `AVG()` - calculates average
+- `MIN()` - finds minimum value
+- `MAX()` - finds maximum value
+- `SUM()` - adds up values
+- `UPPER()` - converts to uppercase
+- `LOWER()` - converts to lowercase
+- `LENGTH()` - gets string length
+
+```sql
+SELECT COUNT(*) FROM students;
+SELECT AVG(grade) FROM scores;
+```
+
+## Advanced Queries
+
+### ORDER BY
+
+Sorts results.
+
+```sql
+SELECT * FROM students ORDER BY name;
+SELECT * FROM students ORDER BY name DESC;
+```
+
+### LIMIT
+
+Limits the number of results.
+
+```sql
+SELECT * FROM students LIMIT 5;
+```
+
+### GROUP BY
+
+Groups rows that have the same values.
+
+```sql
+SELECT dorm, COUNT(*) 
+FROM students 
+GROUP BY dorm;
+```
+
+### HAVING
+
+Filters groups (used with GROUP BY).
+
+```sql
+SELECT dorm, COUNT(*) 
+FROM students 
+GROUP BY dorm 
+HAVING COUNT(*) > 10;
+```
+
+## Joins
+
+Joins combine data from multiple tables based on related columns.
+
+### INNER JOIN
+
+Returns only matching rows from both tables.
+
+```sql
+SELECT students.name, courses.title
+FROM students
+JOIN courses ON students.course_id = courses.id;
+```
+
+### LEFT JOIN
+
+Returns all rows from the left table and matching rows from the right table.
+
+```sql
+SELECT students.name, courses.title
+FROM students
+LEFT JOIN courses ON students.course_id = courses.id;
+```
+
+### Multiple Joins
+
+```sql
+SELECT students.name, courses.title, professors.name
+FROM students
+JOIN enrollments ON students.id = enrollments.student_id
+JOIN courses ON enrollments.course_id = courses.id
+JOIN professors ON courses.professor_id = professors.id;
+```
+
+## Database Design
+
+### Normalization
+
+Organizing data to reduce redundancy and improve data integrity.
+
+**1NF (First Normal Form):**
+- Each cell contains a single value
+- Each row is unique
+
+**2NF (Second Normal Form):**
+- Meets 1NF
+- No partial dependencies (all non-key attributes depend on the entire primary key)
+
+**3NF (Third Normal Form):**
+- Meets 2NF
+- No transitive dependencies (non-key attributes don't depend on other non-key attributes)
+
+### Many-to-Many Relationships
+
+Use a junction/bridge table to connect two tables.
+
+```sql
+CREATE TABLE students (
+    id INTEGER PRIMARY KEY,
+    name TEXT
+);
+
+CREATE TABLE courses (
+    id INTEGER PRIMARY KEY,
+    title TEXT
+);
+
+CREATE TABLE enrollments (
+    student_id INTEGER,
+    course_id INTEGER,
+    FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (course_id) REFERENCES courses(id),
+    PRIMARY KEY (student_id, course_id)
+);
+```
+
+## Indexes
+
+Indexes improve query performance by creating a data structure that allows faster searches.
+
+```sql
+CREATE INDEX name_index ON students(name);
+```
+
+**Trade-offs:**
+- Faster SELECT queries
+- Slower INSERT, UPDATE, DELETE operations
+- Takes up additional storage space
+
+## SQL Injection
+
+A security vulnerability where malicious SQL code is inserted into queries.
+
+**Vulnerable code (Python):**
+```python
+query = f"SELECT * FROM users WHERE username = '{username}'"
+```
+
+**Safe code using parameterized queries:**
+```python
+db.execute("SELECT * FROM users WHERE username = ?", username)
+```
+
+Always use parameterized queries or prepared statements to prevent SQL injection attacks.
+
+## Using SQL in Python (CS50 Library)
+
+```python
+from cs50 import SQL
+
+# Open database
+db = SQL("sqlite:///database.db")
+
+# Execute query
+rows = db.execute("SELECT * FROM students WHERE dorm = ?", "Gryffindor")
+
+# Iterate through results
+for row in rows:
+    print(row["name"])
+
+# Insert data
+db.execute("INSERT INTO students (name, dorm) VALUES (?, ?)", "Harry", "Gryffindor")
+```
+
+## Transactions
+
+A transaction is a sequence of operations performed as a single logical unit of work.
+
+**ACID Properties:**
+- **Atomicity**: All operations succeed or all fail
+- **Consistency**: Database remains in a valid state
+- **Isolation**: Concurrent transactions don't interfere
+- **Durability**: Committed changes are permanent
+
+```sql
+BEGIN TRANSACTION;
+UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;
+```
+
+## Best Practices
+
+1. **Use meaningful table and column names**
+2. **Always use PRIMARY KEY for tables**
+3. **Use FOREIGN KEY constraints to maintain referential integrity**
+4. **Create indexes on frequently searched columns**
+5. **Normalize your database to avoid redundancy**
+6. **Use transactions for operations that must complete together**
+7. **Always use parameterized queries to prevent SQL injection**
+8. **Add NOT NULL constraints where appropriate**
+9. **Comment complex queries for clarity**
+10. **Regularly backup your database**
+
+## Common Mistakes to Avoid
+
+- Forgetting the semicolon at the end of SQL statements
+- Not using quotes around TEXT values
+- Using `=` instead of `LIKE` for pattern matching
+- Forgetting `WHERE` clause in UPDATE/DELETE (affects all rows!)
+- Not handling NULL values properly
+- Creating circular foreign key relationships
+- Over-indexing (slows down writes)
+
+## Resources for Practice
+
+- SQLite documentation
+- CS50's problem sets for Week 7
+- Practice writing queries on sample databases
+- Try modeling real-world scenarios (library, school, e-commerce)
+
+---
+
+Good luck with your CS50 SQL journey! Remember to practice writing queries and designing database schemas to solidify these concepts.
